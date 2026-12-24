@@ -43,10 +43,12 @@ class MomoController extends Controller
         return response()->noContent();
     }
 
-    /** Trang giả lập cổng MoMo Test trên localhost khi không có app MoMo UAT */
+    /** Trang giả lập cổng MoMo Test khi đang cấu hình môi trường MoMo Test */
     public function sandbox(Request $request, Order $order)
     {
-        abort_unless(app()->environment(['local', 'testing']), 404);
+        $isTestMomo = str_contains((string) config('services.momo.endpoint'), 'test-payment.momo.vn')
+            || app()->environment(['local', 'testing']);
+        abort_unless($isTestMomo, 404);
         $this->authorize('pay', $order);
 
         $payment = $order->payments()

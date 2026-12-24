@@ -38,9 +38,9 @@
                                 <i class="bi bi-qr-code-scan me-1"></i>Thanh toán qua MoMo
                             </button>
                         </form>
-                        @if(app()->environment(['local', 'testing']))
+                        @if(str_contains((string) config('services.momo.endpoint'), 'test-payment.momo.vn') || app()->environment(['local', 'testing']))
                             <a href="{{ route('momo.sandbox', $order) }}" class="btn btn-outline-dark">
-                                <i class="bi bi-terminal me-1"></i>Cổng giả lập MoMo Test (Local)
+                                <i class="bi bi-terminal me-1"></i>Cổng giả lập MoMo Test
                             </a>
                         @endif
                     </div>

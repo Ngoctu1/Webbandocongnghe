@@ -42,7 +42,7 @@
                         Chưa có tài khoản? <a href="{{ route('register') }}" class="fw-semibold text-decoration-none">Đăng ký tài khoản mới</a>
                     </div>
 
-                    @if(app()->environment('local'))
+                    @if(config('shop.show_demo_accounts', true))
                         <div class="mt-4 pt-3 border-top small text-muted">
                             <div class="fw-semibold mb-1">Tài khoản thử nghiệm (Mật khẩu: <code>12345678</code>):</div>
                             <div>• Khách hàng: <code>khach@techshop.test</code></div>
