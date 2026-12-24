@@ -23,8 +23,8 @@
     <div class="col-6 col-xl-3">
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-body">
-                <div class="text-muted small">Đang xử lý / đóng gói</div>
-                <div class="fs-3 fw-bold text-info">{{ $counts['packing'] }}</div>
+                <div class="text-muted small">Đã xác nhận</div>
+                <div class="fs-3 fw-bold text-info">{{ $counts['confirmed'] }}</div>
             </div>
         </div>
     </div>

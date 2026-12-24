@@ -124,7 +124,7 @@
             <div class="card-body p-4">
                 <h6 class="fw-bold mb-3">Xử lý trạng thái đơn</h6>
 
-                @if($order->payment_method === \App\Enums\PaymentMethod::Cod && $order->payment_status !== \App\Enums\PaymentStatus::Paid && in_array($order->status, [\App\Enums\OrderStatus::Shipping, \App\Enums\OrderStatus::Delivered], true))
+                @if($order->payment_method === \App\Enums\PaymentMethod::Cod && $order->payment_status !== \App\Enums\PaymentStatus::Paid && $order->status === \App\Enums\OrderStatus::Shipping)
                     <form action="{{ route('admin.orders.codPaid', $order) }}" method="POST" class="mb-3">
                         @csrf
                         <button type="submit" class="btn btn-success w-100 fw-semibold">
@@ -133,7 +133,7 @@
                     </form>
                 @endif
 
-                @if($order->status === \App\Enums\OrderStatus::Packing)
+                @if($order->status === \App\Enums\OrderStatus::Confirmed)
                     <form action="{{ route('admin.orders.shipments', $order) }}" method="POST" class="border rounded-3 p-3 bg-light mb-3">
                         @csrf
                         <div class="fw-semibold small mb-2">Xuất kho & Giao cho đơn vị vận chuyển</div>
@@ -147,7 +147,7 @@
                     </form>
                 @endif
 
-                @php $nextStatuses = $order->status->next(); @endphp
+                @php $nextStatuses = array_filter($order->status->next(), fn ($status) => $status !== \App\Enums\OrderStatus::Shipping); @endphp
                 @if(!empty($nextStatuses))
                     <form action="{{ route('admin.orders.status', $order) }}" method="POST">
                         @csrf

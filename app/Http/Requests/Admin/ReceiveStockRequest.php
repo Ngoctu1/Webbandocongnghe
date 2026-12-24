@@ -16,7 +16,6 @@ class ReceiveStockRequest extends FormRequest
         return [
             'variant_id' => ['required', 'exists:product_variants,id'],
             'quantity'   => ['required', 'integer', 'min:1', 'max:1000'],
-            'unit_cost'  => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

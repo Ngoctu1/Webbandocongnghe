@@ -44,8 +44,6 @@ return [
         'request_type' => env('MOMO_REQUEST_TYPE', 'captureWallet'),
         'redirect_url' => env('MOMO_REDIRECT_URL'),
         'ipn_url'      => env('MOMO_IPN_URL'),
-        'min_amount'   => (int) env('MOMO_MIN_AMOUNT', 1000),
-        'max_amount'   => (int) env('MOMO_MAX_AMOUNT', 50000000),
     ],
 
 ];

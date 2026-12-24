@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
-use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Models\Order;
@@ -26,8 +25,8 @@ class OrderService
                 throw new InvalidOrderTransitionException("Không thể chuyển trạng thái từ «{$from->label()}» sang «{$to->label()}».");
             }
 
-            if ($to === OrderStatus::Completed && $locked->payment_method === PaymentMethod::Cod && $locked->payment_status !== PaymentStatus::Paid) {
-                throw new InvalidOrderTransitionException('Đơn COD chưa xác nhận thu tiền nên chưa thể chuyển sang Hoàn tất.');
+            if ($to === OrderStatus::Completed && $locked->payment_status !== PaymentStatus::Paid) {
+                throw new InvalidOrderTransitionException('Đơn chưa thanh toán nên chưa thể chuyển sang Hoàn tất.');
             }
 
             match ($to) {
@@ -57,7 +56,7 @@ class OrderService
 
     private function onCancelled(Order $order, OrderStatus $from): void
     {
-        if (in_array($from, [OrderStatus::AwaitingPayment, OrderStatus::Pending, OrderStatus::Confirmed, OrderStatus::Packing], true)) {
+        if (in_array($from, [OrderStatus::AwaitingPayment, OrderStatus::Pending, OrderStatus::Confirmed], true)) {
             foreach ($order->items as $item) {
                 $this->inventory->release($item->variant_id, $item->quantity);
             }

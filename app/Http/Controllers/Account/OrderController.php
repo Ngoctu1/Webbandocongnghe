@@ -24,7 +24,7 @@ class OrderController extends Controller
 
         if ($status) {
             if ($status === 'processing') {
-                $query->whereIn('status', ['confirmed', 'packing']);
+                $query->where('status', 'confirmed');
             } else {
                 $query->where('status', $status);
             }

@@ -14,27 +14,27 @@ class UserSeeder extends Seeder
                 'role'            => 'manager',
                 'full_name'       => 'Quản Lý Cửa Hàng',
                 'email'           => 'manager@techshop.test',
-                'phone'           => '0900000001',
+                'phone'           => '0987654320',
                 'default_address' => null,
             ],
             [
                 'role'            => 'staff',
-                'full_name'       => 'Nhân Viên Bán Hàng',
+                'full_name'       => 'Nhân Viên 1',
                 'email'           => 'staff@techshop.test',
-                'phone'           => '0900000002',
+                'phone'           => '0987868584',
                 'default_address' => null,
             ],
             [
                 'role'            => 'customer',
-                'full_name'       => 'Nguyễn Văn Khách',
+                'full_name'       => 'Khách Hàng 1',
                 'email'           => 'khach@techshop.test',
-                'phone'           => '0900000003',
+                'phone'           => '0987654321',
                 'default_address' => [
-                    'receiver_name' => 'Nguyễn Văn Khách',
-                    'phone'         => '0900000003',
-                    'province'      => 'TP. Hồ Chí Minh',
-                    'ward'          => 'Phường Bến Nghé',
-                    'street'        => '45 Lê Thánh Tôn',
+                    'receiver_name' => 'Khách Hàng 1',
+                    'phone'         => '0987654321',
+                    'province'      => 'Hà Nội',
+                    'ward'          => 'Phường Hoàn Kiếm',
+                    'street'        => '1 Tràng Tiền',
                 ],
             ],
         ];
@@ -52,5 +52,24 @@ class UserSeeder extends Seeder
             $user->role = $acc['role'];
             $user->save();
         }
+
+        self::ensureSecondCustomer();
+    }
+
+    public static function ensureSecondCustomer(): User
+    {
+        return User::firstOrCreate(['email' => 'khach2@techshop.test'], [
+            'full_name' => 'Khách Hàng2',
+            'phone' => '0987654322',
+            'status' => 1,
+            'password' => '12345678',
+            'default_address' => [
+                'receiver_name' => 'Khách Hàng2',
+                'phone' => '0987654322',
+                'province' => 'Hà Nội',
+                'ward' => 'Phường Hoàn Kiếm',
+                'street' => '2 Tràng Tiền',
+            ],
+        ]);
     }
 }

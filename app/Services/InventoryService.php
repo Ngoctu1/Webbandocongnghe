@@ -47,15 +47,11 @@ class InventoryService
         }
     }
 
-    public function receive(int $variantId, int $qty, ?int $unitCost = null): void
+    public function receive(int $variantId, int $qty): void
     {
-        DB::transaction(function () use ($variantId, $qty, $unitCost) {
+        DB::transaction(function () use ($variantId, $qty) {
             $variant = ProductVariant::whereKey($variantId)->lockForUpdate()->firstOrFail();
-            $updates = ['on_hand' => $variant->on_hand + $qty];
-            if ($unitCost !== null && $unitCost >= 0) {
-                $updates['cost_price'] = $unitCost;
-            }
-            $variant->update($updates);
+            $variant->update(['on_hand' => $variant->on_hand + $qty]);
         });
     }
 

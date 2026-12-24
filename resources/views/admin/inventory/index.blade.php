@@ -21,11 +21,6 @@
                     <div class="col-md-6">
                         <input type="number" name="quantity" min="1" class="form-control form-control-sm" placeholder="Số lượng nhập *" required>
                     </div>
-                    @can('product.cost_view')
-                        <div class="col-md-6">
-                            <input type="number" name="unit_cost" min="0" class="form-control form-control-sm" placeholder="Giá vốn mới (tùy chọn)">
-                        </div>
-                    @endcan
                     <div class="col-12">
                         <button type="submit" class="btn btn-success btn-sm">Xác nhận nhập kho</button>
                     </div>

@@ -6,7 +6,6 @@ use App\Enums\PaymentMethod;
 use App\Exceptions\EmptyCartException;
 use App\Exceptions\MomoException;
 use App\Exceptions\OutOfStockException;
-use App\Exceptions\PaymentMethodNotAllowedException;
 use App\Exceptions\ProductUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Shop\CheckoutRequest;
@@ -41,7 +40,6 @@ class CheckoutController extends Controller
         $subtotal = $this->carts->subtotal($items);
         $shippingFee = $this->shipping->calculate($subtotal);
         $total = $subtotal + $shippingFee;
-        $momoAllowed = MomoService::amountAllowed($total);
         $defaultAddress = $user->default_address ?? [];
 
         return view('shop.checkout.index', compact(
@@ -49,7 +47,6 @@ class CheckoutController extends Controller
             'subtotal',
             'shippingFee',
             'total',
-            'momoAllowed',
             'defaultAddress'
         ));
     }
@@ -60,8 +57,6 @@ class CheckoutController extends Controller
             $order = $this->checkout->placeOrder($request->user(), $request->validated());
         } catch (EmptyCartException|OutOfStockException|ProductUnavailableException $e) {
             return redirect()->route('cart.index')->withErrors(['cart' => $e->getMessage()]);
-        } catch (PaymentMethodNotAllowedException $e) {
-            return back()->withInput()->withErrors(['payment_method' => $e->getMessage()]);
         }
 
         if ($order->payment_method === PaymentMethod::Cod) {

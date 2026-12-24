@@ -42,15 +42,9 @@ class InventoryController extends Controller
 
     public function receive(ReceiveStockRequest $request)
     {
-        $unitCost = null;
-        if ($request->user()->hasPermission('product.cost_view') && $request->filled('unit_cost')) {
-            $unitCost = (int) $request->input('unit_cost');
-        }
-
         $this->inventory->receive(
             (int) $request->input('variant_id'),
-            (int) $request->input('quantity'),
-            $unitCost
+            (int) $request->input('quantity')
         );
 
         return back()->with('success', 'Nhập kho thành công!');

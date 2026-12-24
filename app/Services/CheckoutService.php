@@ -6,7 +6,6 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\EmptyCartException;
-use App\Exceptions\PaymentMethodNotAllowedException;
 use App\Exceptions\ProductUnavailableException;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -53,10 +52,6 @@ class CheckoutService
             $shippingFee = $this->shipping->calculate($subtotal);
             $total = $subtotal + $shippingFee;
             $method = PaymentMethod::from($data['payment_method']);
-
-            if ($method === PaymentMethod::Momo && ! MomoService::amountAllowed($total)) {
-                throw new PaymentMethodNotAllowedException('Tổng tiền đơn hàng vượt hạn mức thanh toán qua Ví MoMo. Vui lòng chọn COD.');
-            }
 
             foreach ($lines->sortBy('variant_id') as $line) {
                 $this->inventory->reserve($line['variant_id'], $line['quantity'], $line['product_name']);

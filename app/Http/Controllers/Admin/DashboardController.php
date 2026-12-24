@@ -15,7 +15,7 @@ class DashboardController extends Controller
         $counts = [
             'awaiting_payment' => Order::where('status', OrderStatus::AwaitingPayment)->count(),
             'pending'          => Order::where('status', OrderStatus::Pending)->count(),
-            'packing'          => Order::whereIn('status', [OrderStatus::Confirmed, OrderStatus::Packing])->count(),
+            'confirmed'        => Order::where('status', OrderStatus::Confirmed)->count(),
             'shipping'         => Order::where('status', OrderStatus::Shipping)->count(),
         ];
 

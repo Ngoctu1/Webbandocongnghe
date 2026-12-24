@@ -31,14 +31,6 @@ class MomoService
             : (bool) $configured;
     }
 
-    public static function amountAllowed(int $amount): bool
-    {
-        $min = (int) config('services.momo.min_amount', 1000);
-        $max = (int) config('services.momo.max_amount', 50000000);
-
-        return $amount >= $min && $amount <= $max;
-    }
-
     public function createPayment(Order $order): string
     {
         $c = config('services.momo');

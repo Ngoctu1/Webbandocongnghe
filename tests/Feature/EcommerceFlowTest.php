@@ -188,6 +188,87 @@ class EcommerceFlowTest extends TestCase
         $this->assertCount(2, $order->status_history); // khởi tạo + thanh toán thành công (không bị nhân đôi)
     }
 
+    public function test_receiving_stock_keeps_existing_cost_price(): void
+    {
+        $variant = $this->createSampleVariant(stock: 5);
+        $manager = User::factory()->create();
+        $manager->role = RoleCode::Manager;
+        $manager->save();
+
+        $this->actingAs($manager)->post(route('admin.inventory.receive'), [
+            'variant_id' => $variant->id,
+            'quantity' => 3,
+            'unit_cost' => 123,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(8, $variant->fresh()->on_hand);
+        $this->assertSame(700000, $variant->fresh()->cost_price);
+    }
+
+    public function test_demo_orders_seeder_creates_statuses_and_can_be_rerun(): void
+    {
+        $variant = $this->createSampleVariant(stock: 100);
+        User::factory()->create();
+
+        $this->seed(\Database\Seeders\DemoOrdersSeeder::class);
+        $this->assertSame(20, Order::count());
+        $this->assertSame(10, Order::where('status', OrderStatus::Completed->value)->count());
+        $this->assertSame(20, \App\Models\OrderItem::count());
+        $this->assertSame(20, \App\Models\Payment::count());
+        $this->assertSame(87, $variant->fresh()->on_hand);
+        $this->assertSame(6, $variant->fresh()->reserved);
+        $secondCustomer = User::where('email', 'khach2@techshop.test')->firstOrFail();
+        $this->assertSame(4, $secondCustomer->orders()->count());
+        $this->assertSame(2, Order::whereIn('code', ['DEMO-ORDER-011', 'DEMO-ORDER-012'])
+            ->where('payment_method', 'cod')->where('payment_status', 'unpaid')->count());
+
+        $manager = User::factory()->create(['email' => 'manager@example.com', 'phone' => '0911111111']);
+        $manager->role = RoleCode::Manager;
+        $manager->save();
+        $this->actingAs($manager)->get(route('admin.orders.index', ['status' => 'completed']))
+            ->assertOk()
+            ->assertViewHas('orders', fn ($orders) => $orders->total() === 10)
+            ->assertViewHas('statusCounts', fn ($counts) => (int) $counts['completed'] === 10 && (int) $counts['pending'] === 4)
+            ->assertSee('Lọc theo trạng thái đơn');
+
+        $this->seed(\Database\Seeders\DemoOrdersSeeder::class);
+        $this->assertSame(20, Order::count());
+        $this->assertSame(87, $variant->fresh()->on_hand);
+        $this->assertSame(6, $variant->fresh()->reserved);
+    }
+
+    public function test_simulated_momo_accepts_order_above_fifty_million(): void
+    {
+        config(['services.momo.simulated' => true]);
+        Http::fake();
+
+        $variant = $this->createSampleVariant(price: 60000000, salePrice: null);
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->post(route('cart.store'), [
+            'variant_id' => $variant->id,
+            'quantity' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $response = $this->post(route('checkout.store'), [
+            'receiver_name' => 'Khách Hàng1',
+            'phone' => '0987654321',
+            'province' => 'Hà Nội',
+            'ward' => 'Hoàn Kiếm',
+            'street' => '1 Tràng Tiền',
+            'payment_method' => 'momo',
+        ]);
+
+        $order = Order::firstOrFail();
+        $response->assertRedirect(route('momo.sandbox', $order));
+        $this->assertSame(60000000, $order->total);
+        $this->get(route('momo.sandbox', $order))->assertOk();
+        $payment = $order->payments()->firstOrFail();
+        $this->get(app(MomoService::class)->buildSimulatedReturnUrl($payment, 0))
+            ->assertRedirect(route('orders.show', $order));
+        $this->assertSame(PaymentStatus::Paid, $order->fresh()->payment_status);
+        Http::assertNothingSent();
+    }
+
     public function test_simulated_momo_checkout_and_retry_save_payment_without_gateway(): void
     {
         config(['services.momo.simulated' => true]);
@@ -327,7 +408,6 @@ class EcommerceFlowTest extends TestCase
         $this->assertSame(2, $variant->fresh()->reserved);
 
         $this->actingAs($staff)->patch(route('admin.orders.status', $order), ['status' => 'confirmed']);
-        $this->actingAs($staff)->patch(route('admin.orders.status', $order), ['status' => 'packing']);
         $this->actingAs($staff)->post(route('admin.orders.shipments', $order), [
             'carrier'     => 'GHN',
             'tracking_no' => 'GHN123456',
@@ -337,7 +417,6 @@ class EcommerceFlowTest extends TestCase
         $this->assertSame(3, $variant->fresh()->on_hand);
         $this->assertSame(0, $variant->fresh()->reserved);
 
-        $this->actingAs($staff)->patch(route('admin.orders.status', $order), ['status' => 'delivered']);
         $this->actingAs($staff)->post(route('admin.orders.codPaid', $order));
         $this->actingAs($staff)->patch(route('admin.orders.status', $order), ['status' => 'completed']);
 

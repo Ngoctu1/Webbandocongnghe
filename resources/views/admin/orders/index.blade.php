@@ -5,21 +5,33 @@
 @section('content')
 <div class="card border-0 shadow-sm rounded-4 mb-3">
     <div class="card-body">
+        <h6 class="fw-bold mb-3">Lọc theo trạng thái đơn</h6>
+        <div class="d-flex flex-wrap gap-2" aria-label="Trạng thái đơn hàng">
+            <a href="{{ route('admin.orders.index') }}"
+               class="btn btn-sm btn-secondary {{ !request()->filled('status') ? 'border border-dark border-2' : '' }}"
+               @if(!request()->filled('status')) aria-current="true" @endif>
+                Tất cả <span class="badge bg-white text-dark ms-1">{{ $statusCounts->sum() }}</span>
+            </a>
+            @foreach(\App\Enums\OrderStatus::cases() as $st)
+                <a href="{{ route('admin.orders.index', ['status' => $st->value]) }}"
+                   class="btn btn-sm btn-{{ str_replace(' text-dark', '', $st->badgeColor()) }} {{ request('status') === $st->value ? 'border border-dark border-2' : '' }}"
+                   @if(request('status') === $st->value) aria-current="true" @endif>
+                    {{ $st->label() }}
+                    <span class="badge bg-white text-dark ms-1">{{ $statusCounts[$st->value] ?? 0 }}</span>
+                </a>
+            @endforeach
+        </div>
+    </div>
+</div>
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body">
         <form action="{{ route('admin.orders.index') }}" method="GET" class="row g-2 align-items-end">
+            @if(request()->filled('status'))
+                <input type="hidden" name="status" value="{{ request('status') }}">
+            @endif
             <div class="col-md-4">
                 <label class="form-label small fw-semibold mb-1">Tìm kiếm</label>
                 <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Mã đơn, tên khách, SĐT, email...">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Trạng thái đơn</label>
-                <select name="status" class="form-select form-select-sm">
-                    <option value="">-- Tất cả --</option>
-                    @foreach(\App\Enums\OrderStatus::cases() as $st)
-                        <option value="{{ $st->value }}" {{ request('status') === $st->value ? 'selected' : '' }}>
-                            {{ $st->label() }} ({{ $statusCounts[$st->value] ?? 0 }})
-                        </option>
-                    @endforeach
-                </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Phương thức</label>

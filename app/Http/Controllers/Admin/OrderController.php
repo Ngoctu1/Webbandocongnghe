@@ -61,6 +61,10 @@ class OrderController extends Controller
     {
         $to = OrderStatus::from($request->input('status'));
 
+        if ($to === OrderStatus::Shipping) {
+            return back()->withErrors(['order' => 'Vui lòng nhập thông tin vận chuyển để xuất kho.']);
+        }
+
         try {
             $this->orders->changeStatus($order, $to, $request->user(), $request->input('note'));
         } catch (InvalidOrderTransitionException|OutOfStockException $e) {
@@ -72,6 +76,9 @@ class OrderController extends Controller
 
     public function storeShipment(Request $request, Order $order)
     {
+        if ($order->status !== OrderStatus::Confirmed) {
+            return back()->withErrors(['order' => 'Chỉ xuất kho đơn đã xác nhận.']);
+        }
         $data = $request->validate([
             'carrier'     => ['required', 'string', 'max:50'],
             'tracking_no' => ['nullable', 'string', 'max:100'],
@@ -84,7 +91,7 @@ class OrderController extends Controller
                     'carrier'     => $data['carrier'],
                     'tracking_no' => $data['tracking_no'] ?? null,
                 ]);
-                if ($order->status === OrderStatus::Packing) {
+                if ($order->status === OrderStatus::Confirmed) {
                     $note = trim(($data['carrier']).(! empty($data['tracking_no']) ? ' - Mã vận đơn: '.$data['tracking_no'] : '').(! empty($data['note']) ? ' ('.$data['note'].')' : ''));
                     $this->orders->changeStatus($order, OrderStatus::Shipping, $request->user(), $note);
                 }

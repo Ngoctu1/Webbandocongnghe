@@ -84,18 +84,13 @@
                                 </div>
                             </label>
 
-                            <label class="border rounded-4 p-3 d-flex align-items-center gap-3 {{ !$momoAllowed ? 'opacity-50 bg-light' : '' }}" style="cursor:{{ $momoAllowed ? 'pointer' : 'not-allowed' }}; border-color: #f3d0e4 !important;">
+                            <label class="border rounded-4 p-3 d-flex align-items-center gap-3" style="cursor:pointer; border-color: #f3d0e4 !important;">
                                 <input class="form-check-input mt-0" type="radio" name="payment_method" value="momo"
-                                       {{ old('payment_method') === 'momo' ? 'checked' : '' }}
-                                       {{ !$momoAllowed ? 'disabled' : '' }}>
+                                       {{ old('payment_method') === 'momo' ? 'checked' : '' }}>
                                 <div>
                                     <div class="fw-semibold" style="color: #a50064;"><i class="bi bi-qr-code-scan me-1"></i>Ví điện tử MoMo (Môi trường Test)</div>
                                     <div class="small text-muted">
-                                        @if($momoAllowed)
-                                            Chuyển tới cổng thanh toán MoMo Test để quét mã QR / ví thử nghiệm. Giữ hàng trong {{ config('shop.momo_payment_ttl') }} phút.
-                                        @else
-                                            Đơn hàng vượt hạn mức tối đa 50.000.000₫/giao dịch của Ví MoMo. Vui lòng chọn COD.
-                                        @endif
+                                        Giữ hàng trong {{ config('shop.momo_payment_ttl') }} phút khi chờ thanh toán.
                                     </div>
                                 </div>
                             </label>
