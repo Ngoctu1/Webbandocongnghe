@@ -22,6 +22,15 @@ class MomoService
         private OrderService $orders,
     ) {}
 
+    public static function isSimulated(): bool
+    {
+        $configured = config('services.momo.simulated');
+
+        return $configured === null
+            ? app()->environment(['local', 'testing'])
+            : (bool) $configured;
+    }
+
     public static function amountAllowed(int $amount): bool
     {
         $min = (int) config('services.momo.min_amount', 1000);

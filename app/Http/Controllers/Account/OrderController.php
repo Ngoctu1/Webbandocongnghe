@@ -61,6 +61,10 @@ class OrderController extends Controller
     {
         $this->authorize('pay', $order);
 
+        if (MomoService::isSimulated()) {
+            return redirect()->route('momo.sandbox', $order);
+        }
+
         try {
             $payUrl = $this->momo->createPayment($order);
 

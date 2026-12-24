@@ -68,6 +68,10 @@ class CheckoutController extends Controller
             return redirect()->route('orders.show', $order)->with('success', 'Đặt hàng thành công! Nhân viên sẽ sớm xác nhận đơn của bạn.');
         }
 
+        if (MomoService::isSimulated()) {
+            return redirect()->route('momo.sandbox', $order);
+        }
+
         try {
             $payUrl = $this->momo->createPayment($order);
 

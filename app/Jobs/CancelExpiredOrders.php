@@ -30,7 +30,7 @@ class CancelExpiredOrders implements ShouldQueue
                 ->where('status', PaymentRecordStatus::Pending)
                 ->first();
 
-            if ($latestMomo && $latestMomo->gateway_order_id) {
+            if (! MomoService::isSimulated() && $latestMomo && $latestMomo->gateway_order_id) {
                 try {
                     $res = $momo->query($latestMomo);
                     if (isset($res['resultCode']) && (int) $res['resultCode'] === 0) {

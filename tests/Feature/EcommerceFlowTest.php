@@ -119,6 +119,7 @@ class EcommerceFlowTest extends TestCase
 
     public function test_momo_checkout_and_signed_callback_flow_and_idempotency(): void
     {
+        config(['services.momo.simulated' => false]);
         Http::fake([
             '*/v2/gateway/api/create' => Http::response([
                 'resultCode' => 0,
@@ -185,6 +186,51 @@ class EcommerceFlowTest extends TestCase
         $this->assertSame(PaymentStatus::Paid, $order->payment_status);
         $this->assertSame(OrderStatus::Pending, $order->status);
         $this->assertCount(2, $order->status_history); // khởi tạo + thanh toán thành công (không bị nhân đôi)
+    }
+
+    public function test_simulated_momo_checkout_and_retry_save_payment_without_gateway(): void
+    {
+        config(['services.momo.simulated' => true]);
+        Http::fake();
+
+        $variant = $this->createSampleVariant(price: 400000, salePrice: null);
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->post(route('cart.store'), [
+            'variant_id' => $variant->id,
+            'quantity' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $response = $this->post(route('checkout.store'), [
+            'receiver_name' => 'Khách MoMo',
+            'phone' => '0911222333',
+            'province' => 'Hà Nội',
+            'ward' => 'Tràng Tiền',
+            'street' => '10 Đinh Tiên Hoàng',
+            'payment_method' => 'momo',
+        ]);
+
+        $order = Order::firstOrFail();
+        $response->assertRedirect(route('momo.sandbox', $order));
+        $this->assertSame(OrderStatus::AwaitingPayment, $order->status);
+        $this->assertSame(PaymentStatus::Unpaid, $order->payment_status);
+        $this->get(route('momo.sandbox', $order))->assertOk();
+        $payment = $order->payments()->firstOrFail();
+        $this->get(route('momo.sandbox', $order))->assertOk();
+        $this->assertSame(1, $order->payments()->count());
+
+        $momo = app(MomoService::class);
+        $this->get($momo->buildSimulatedReturnUrl($payment, 1006));
+        $this->assertSame(PaymentRecordStatus::Failed, $payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Unpaid, $order->fresh()->payment_status);
+
+        $this->post(route('orders.pay', $order))->assertRedirect(route('momo.sandbox', $order));
+        $this->get(route('momo.sandbox', $order))->assertOk();
+        $retry = $order->payments()->latest('id')->firstOrFail();
+        $this->get($momo->buildSimulatedReturnUrl($retry, 0))->assertRedirect(route('orders.show', $order));
+        $this->assertSame(PaymentRecordStatus::Success, $retry->fresh()->status);
+        $this->assertSame(PaymentStatus::Paid, $order->fresh()->payment_status);
+        $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
+        Http::assertNothingSent();
     }
 
     public function test_expired_momo_order_is_cancelled_and_releases_reserved_stock(): void
