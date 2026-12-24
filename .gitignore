@@ -12,7 +12,6 @@
 /.phpunit.cache
 /.vscode
 /.zed
-/.FileMD
 /auth.json
 /node_modules
 /public/build
@@ -22,6 +21,7 @@
 /storage/*.key
 /storage/pail
 /vendor
+/FileMD
 /database/*.sqlite
 /database/*.sqlite-journal
 _ide_helper.php
