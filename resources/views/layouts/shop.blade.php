@@ -34,6 +34,9 @@
         .tz-catbar {
             background: #1e293b;
         }
+        .tz-catbar .dropdown-menu {
+            z-index: 1050;
+        }
         .tz-catbar .nav-link {
             color: #f1f5f9;
             font-weight: 500;
@@ -192,7 +195,7 @@
 
         <nav class="tz-catbar">
             <div class="container">
-                <ul class="nav flex-nowrap overflow-auto">
+                <ul class="nav flex-wrap">
                     <li class="nav-item">
                         <a class="nav-link text-nowrap" href="{{ route('products.index') }}"><i class="bi bi-grid me-1"></i>Tất cả sản phẩm</a>
                     </li>
