@@ -74,8 +74,14 @@
                                 <div class="small text-muted">{{ $o->shipping_address['phone'] ?? $o->user?->phone }}</div>
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border">{{ $o->payment_method->shortLabel() }}</span>
-                                <span class="badge bg-{{ $o->payment_status->badgeColor() }}">{{ $o->payment_status->label() }}</span>
+                                @if($o->payment_method === \App\Enums\PaymentMethod::Momo)
+                                    <span class="badge bg-light text-dark border">MoMo</span>
+                                    @if($o->payment_status === \App\Enums\PaymentStatus::Unpaid && $o->status === \App\Enums\OrderStatus::AwaitingPayment)
+                                        <span class="badge bg-warning text-dark">holding</span>
+                                    @endif
+                                @else
+                                    <span class="badge bg-light text-dark border">COD</span>
+                                @endif
                             </td>
                             <td class="text-end fw-bold text-danger">{{ vnd($o->total) }}</td>
                             <td>@include('components.order-status-badge', ['status' => $o->status])</td>
