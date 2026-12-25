@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -18,8 +16,7 @@ class ReportController extends Controller
         $to = $request->input('to', now()->toDateString());
 
         $validOrders = Order::whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])
-            ->where('status', '!=', OrderStatus::Cancelled)
-            ->where(fn ($q) => $q->where('payment_status', PaymentStatus::Paid)->orWhere('status', OrderStatus::Completed));
+            ->recognizedRevenue();
 
         $totalRevenue = (int) (clone $validOrders)->sum('total');
         $totalOrders = (clone $validOrders)->count();
@@ -33,11 +30,7 @@ class ReportController extends Controller
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->leftJoin('product_variants', 'product_variants.id', '=', 'order_items.variant_id')
             ->whereBetween('orders.created_at', [$from.' 00:00:00', $to.' 23:59:59'])
-            ->where('orders.status', '!=', OrderStatus::Cancelled->value)
-            ->where(function ($q) {
-                $q->where('orders.payment_status', PaymentStatus::Paid->value)
-                    ->orWhere('orders.status', OrderStatus::Completed->value);
-            })
+            ->whereIn('orders.id', Order::recognizedRevenue()->select('id'))
             ->select(
                 'order_items.sku',
                 'order_items.product_name',

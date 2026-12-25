@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentRecordStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Models\Order;
@@ -29,9 +31,17 @@ class OrderService
                 throw new InvalidOrderTransitionException('Đơn chưa thanh toán nên chưa thể chuyển sang Hoàn tất.');
             }
 
+            if ($to === OrderStatus::Cancelled && $locked->payment_status === PaymentStatus::Paid) {
+                if ($locked->payment_method !== PaymentMethod::Momo || ! MomoService::isSimulated()) {
+                    throw new InvalidOrderTransitionException('Đơn đã thu tiền. Cần hoàn tiền trước khi hủy đơn.');
+                }
+                $this->refundSimulatedMomo($locked);
+            }
+
             match ($to) {
                 OrderStatus::Cancelled => $this->onCancelled($locked, $from),
                 OrderStatus::Shipping  => $this->onShipping($locked),
+                OrderStatus::Returned  => $this->onReturned($locked),
                 default                => null,
             };
 
@@ -73,5 +83,25 @@ class OrderService
         foreach ($order->items as $item) {
             $this->inventory->ship($item);
         }
+    }
+
+    private function onReturned(Order $order): void
+    {
+        foreach ($order->items as $item) {
+            $this->inventory->restockReturned($item);
+        }
+
+        if ($order->payment_status === PaymentStatus::Paid
+            && $order->payment_method === PaymentMethod::Momo && MomoService::isSimulated()) {
+            $this->refundSimulatedMomo($order);
+        }
+    }
+
+    private function refundSimulatedMomo(Order $order): void
+    {
+        $order->payments()->where('method', PaymentMethod::Momo->value)
+            ->where('status', PaymentRecordStatus::Success->value)
+            ->update(['status' => PaymentRecordStatus::Refunded->value, 'message' => 'Hoàn tiền MoMo giả lập']);
+        $order->update(['payment_status' => PaymentStatus::Refunded]);
     }
 }

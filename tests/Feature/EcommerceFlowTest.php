@@ -205,6 +205,57 @@ class EcommerceFlowTest extends TestCase
         $this->assertSame(700000, $variant->fresh()->cost_price);
     }
 
+    public function test_simulated_paid_momo_cancel_is_refunded_and_excluded_from_revenue(): void
+    {
+        config(['services.momo.simulated' => true]);
+        $variant = $this->createSampleVariant(price: 1000000, salePrice: null);
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->post(route('cart.store'), ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->post(route('checkout.store'), [
+            'receiver_name' => 'Khách', 'phone' => '0912345678',
+            'province' => 'Hà Nội', 'ward' => 'Hoàn Kiếm', 'street' => '1 Tràng Tiền',
+            'payment_method' => 'momo',
+        ])->assertSessionHasNoErrors();
+
+        $order = Order::firstOrFail();
+        $this->get(route('momo.sandbox', $order))->assertOk();
+        $payment = $order->payments()->firstOrFail();
+        $this->get(app(MomoService::class)->buildSimulatedReturnUrl($payment, 0));
+        $this->assertSame(1000000, (int) Order::recognizedRevenue()->sum('total'));
+        app(OrderService::class)->cancel($order, null, 'Khách đổi ý');
+        $this->assertSame(PaymentStatus::Refunded, $order->fresh()->payment_status);
+        $this->assertSame(PaymentRecordStatus::Refunded, $payment->fresh()->status);
+        $this->assertSame(0, (int) Order::recognizedRevenue()->sum('total'));
+    }
+
+    public function test_returned_order_restocks_only_once(): void
+    {
+        $variant = $this->createSampleVariant(stock: 5);
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->post(route('cart.store'), ['variant_id' => $variant->id, 'quantity' => 2]);
+        $this->post(route('checkout.store'), [
+            'receiver_name' => 'Khách', 'phone' => '0912345678',
+            'province' => 'Hà Nội', 'ward' => 'Hoàn Kiếm', 'street' => '1 Tràng Tiền',
+            'payment_method' => 'cod',
+        ])->assertSessionHasNoErrors();
+
+        $order = Order::firstOrFail();
+        $orders = app(OrderService::class);
+        $orders->changeStatus($order, OrderStatus::Confirmed);
+        $orders->changeStatus($order, OrderStatus::Shipping);
+        $this->assertSame(3, $variant->fresh()->on_hand);
+        $orders->changeStatus($order, OrderStatus::Returned);
+        $this->assertSame(5, $variant->fresh()->on_hand);
+        $this->assertSame(0, $variant->fresh()->reserved);
+
+        try {
+            $orders->changeStatus($order, OrderStatus::Returned);
+            $this->fail('Không được hoàn kho hai lần.');
+        } catch (\App\Exceptions\InvalidOrderTransitionException) {
+            $this->assertSame(5, $variant->fresh()->on_hand);
+        }
+    }
+
     public function test_demo_orders_seeder_creates_statuses_and_can_be_rerun(): void
     {
         $variant = $this->createSampleVariant(stock: 100);
@@ -215,7 +266,7 @@ class EcommerceFlowTest extends TestCase
         $this->assertSame(10, Order::where('status', OrderStatus::Completed->value)->count());
         $this->assertSame(20, \App\Models\OrderItem::count());
         $this->assertSame(20, \App\Models\Payment::count());
-        $this->assertSame(87, $variant->fresh()->on_hand);
+        $this->assertSame(88, $variant->fresh()->on_hand);
         $this->assertSame(6, $variant->fresh()->reserved);
         $secondCustomer = User::where('email', 'khach2@techshop.test')->firstOrFail();
         $this->assertSame(4, $secondCustomer->orders()->count());
@@ -233,7 +284,7 @@ class EcommerceFlowTest extends TestCase
 
         $this->seed(\Database\Seeders\DemoOrdersSeeder::class);
         $this->assertSame(20, Order::count());
-        $this->assertSame(87, $variant->fresh()->on_hand);
+        $this->assertSame(88, $variant->fresh()->on_hand);
         $this->assertSame(6, $variant->fresh()->reserved);
     }
 

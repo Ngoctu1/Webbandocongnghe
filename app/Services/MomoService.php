@@ -189,6 +189,11 @@ class MomoService
             }
 
             $order = Order::lockForUpdate()->findOrFail($payment->order_id);
+            if (in_array($order->status, [OrderStatus::Cancelled, OrderStatus::Returned], true)
+                || $order->payment_status === PaymentStatus::Refunded) {
+                Log::warning('MoMo trả kết quả cho đơn đã hủy hoặc hoàn trả', ['order_id' => $order->id]);
+                return null;
+            }
             $resultCode = (int) ($data['resultCode'] ?? -1);
 
             if ($resultCode === 0) {

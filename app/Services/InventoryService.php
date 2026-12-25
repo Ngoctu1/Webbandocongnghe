@@ -55,6 +55,12 @@ class InventoryService
         });
     }
 
+    public function restockReturned(OrderItem $item): void
+    {
+        $variant = ProductVariant::whereKey($item->variant_id)->lockForUpdate()->firstOrFail();
+        $variant->increment('on_hand', (int) $item->quantity);
+    }
+
     public function adjust(int $variantId, int $delta): void
     {
         if ($delta === 0) {

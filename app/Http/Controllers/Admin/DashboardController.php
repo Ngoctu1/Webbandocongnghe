@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\ProductVariant;
@@ -20,14 +19,12 @@ class DashboardController extends Controller
         ];
 
         $revenueToday = (int) Order::whereDate('created_at', today())
-            ->where(fn ($q) => $q->where('payment_status', PaymentStatus::Paid)->orWhere('status', OrderStatus::Completed))
-            ->where('status', '!=', OrderStatus::Cancelled)
+            ->recognizedRevenue()
             ->sum('total');
 
         $revenueMonth = (int) Order::whereYear('created_at', now()->year)
             ->whereMonth('created_at', now()->month)
-            ->where(fn ($q) => $q->where('payment_status', PaymentStatus::Paid)->orWhere('status', OrderStatus::Completed))
-            ->where('status', '!=', OrderStatus::Cancelled)
+            ->recognizedRevenue()
             ->sum('total');
 
         $latestOrders = Order::with('user')->latest('id')->take(10)->get();

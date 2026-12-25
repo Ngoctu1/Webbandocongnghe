@@ -48,6 +48,12 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function scopeRecognizedRevenue($query)
+    {
+        return $query->where('payment_status', PaymentStatus::Paid->value)
+            ->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::Returned->value]);
+    }
+
     public function items()
     {
         return $this->hasMany(OrderItem::class);
