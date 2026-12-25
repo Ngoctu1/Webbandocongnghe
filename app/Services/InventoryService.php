@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\OutOfStockException;
 use App\Models\OrderItem;
+use App\Models\InventoryAdjustment;
 use App\Models\ProductVariant;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -61,13 +62,13 @@ class InventoryService
         $variant->increment('on_hand', (int) $item->quantity);
     }
 
-    public function adjust(int $variantId, int $delta): void
+    public function adjust(int $variantId, int $delta, ?string $reason = null, ?int $userId = null): void
     {
         if ($delta === 0) {
             throw new InvalidArgumentException('Số lượng điều chỉnh phải khác 0.');
         }
 
-        DB::transaction(function () use ($variantId, $delta) {
+        DB::transaction(function () use ($variantId, $delta, $reason, $userId) {
             $variant = ProductVariant::whereKey($variantId)->lockForUpdate()->firstOrFail();
             $newOnHand = $variant->on_hand + $delta;
 
@@ -76,6 +77,15 @@ class InventoryService
             }
 
             $variant->update(['on_hand' => $newOnHand]);
+            InventoryAdjustment::create([
+                'variant_id' => $variant->id,
+                'sku' => $variant->sku,
+                'user_id' => $userId,
+                'quantity_before' => $newOnHand - $delta,
+                'delta' => $delta,
+                'quantity_after' => $newOnHand,
+                'reason' => $reason ?: 'Điều chỉnh tồn kho',
+            ]);
         });
     }
 }

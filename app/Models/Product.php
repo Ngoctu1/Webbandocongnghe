@@ -44,7 +44,8 @@ class Product extends Model
 
     public function minFinalPrice(): int
     {
-        $variants = $this->relationLoaded('variants') ? $this->variants : $this->variants()->get();
+        $variants = ($this->relationLoaded('variants') ? $this->variants : $this->variants()->get())
+            ->filter(fn (ProductVariant $variant) => $variant->final_price > 0);
         if ($variants->isEmpty()) {
             return 0;
         }
@@ -56,7 +57,8 @@ class Product extends Model
     {
         $variants = $this->relationLoaded('variants') ? $this->variants : $this->variants()->get();
 
-        return $variants->sortBy(fn (ProductVariant $v) => $v->final_price)->first();
+        return $variants->filter(fn (ProductVariant $v) => $v->final_price > 0)
+            ->sortBy(fn (ProductVariant $v) => $v->final_price)->first();
     }
 
     public function thumbnailUrl(): string

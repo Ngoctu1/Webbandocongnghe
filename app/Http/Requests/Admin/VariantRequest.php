@@ -51,4 +51,31 @@ class VariantRequest extends FormRequest
 
         return $data;
     }
+
+    public function after(): array
+    {
+        return [function ($validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $variant = $this->route('variant');
+            $data = $this->permittedData();
+            $price = $data['price'] ?? ($variant?->price ?? 0);
+            $cost = array_key_exists('cost_price', $data) ? $data['cost_price'] : $variant?->cost_price;
+            $sale = array_key_exists('sale_price', $data) ? $data['sale_price'] : $variant?->sale_price;
+
+            if ($price > 0 && $cost !== null && $price <= $cost) {
+                $validator->errors()->add('price', 'Giá gốc phải lớn hơn giá vốn.');
+            }
+            if ($sale !== null && $sale > 0) {
+                if ($sale >= $price) {
+                    $validator->errors()->add('sale_price', 'Giá khuyến mãi phải nhỏ hơn giá gốc.');
+                }
+                if ($cost !== null && $sale <= $cost) {
+                    $validator->errors()->add('sale_price', 'Giá khuyến mãi phải lớn hơn giá vốn.');
+                }
+            }
+        }];
+    }
 }

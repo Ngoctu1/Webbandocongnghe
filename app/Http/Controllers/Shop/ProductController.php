@@ -82,7 +82,7 @@ class ProductController extends Controller
             });
         }
 
-        $query->withMin('variants as effective_min_price', DB::raw('CASE WHEN sale_price IS NOT NULL AND sale_price > 0 AND sale_price < price THEN sale_price ELSE price END'));
+        $query->withMin(['variants as effective_min_price' => fn ($q) => $q->where('price', '>', 0)], DB::raw('CASE WHEN sale_price IS NOT NULL AND sale_price > 0 AND sale_price < price THEN sale_price ELSE price END'));
 
         $sort = $request->input('sort', 'newest');
         match ($sort) {

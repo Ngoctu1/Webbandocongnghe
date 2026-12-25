@@ -58,8 +58,6 @@ class ProductController extends Controller
             $filename = $slug.'-'.time().'.'.$file->getClientOriginalExtension();
             $file->move(public_path('images/products'), $filename);
             $thumbPath = 'images/products/'.$filename;
-        } elseif ($request->filled('thumbnail_url')) {
-            $thumbPath = trim((string) $request->input('thumbnail_url'));
         }
 
         $product = Product::create([
@@ -102,8 +100,6 @@ class ProductController extends Controller
             $filename = $product->slug.'-'.time().'.'.$file->getClientOriginalExtension();
             $file->move(public_path('images/products'), $filename);
             $updates['thumbnail'] = 'images/products/'.$filename;
-        } elseif ($request->filled('thumbnail_url')) {
-            $updates['thumbnail'] = trim((string) $request->input('thumbnail_url'));
         }
 
         $product->update($updates);

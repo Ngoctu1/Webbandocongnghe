@@ -39,6 +39,45 @@
 </div>
 
 @can('report.view')
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Doanh thu theo tháng</h5>
+                <div class="text-muted small">Tổng năm {{ $revenueYear }} · <strong class="text-primary">{{ vnd($yearTotal) }}</strong></div>
+            </div>
+            <form action="{{ route('admin.dashboard') }}" method="GET" class="d-flex align-items-center gap-2">
+                <label for="revenue-year" class="small fw-semibold">Năm</label>
+                <select id="revenue-year" name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach($yearOptions as $year)
+                        <option value="{{ $year }}" @selected($year === $revenueYear)>{{ $year }}</option>
+                    @endforeach
+                </select>
+                <noscript><button class="btn btn-sm btn-primary">Xem</button></noscript>
+            </form>
+        </div>
+        @php $peakRevenue = max(1, ...array_values($monthlyRevenue)); @endphp
+        <div class="overflow-auto pb-2">
+            <div style="display:grid; grid-template-columns:repeat(12,minmax(60px,1fr)); gap:10px; min-width:800px;">
+                @foreach($monthlyRevenue as $month => $amount)
+                    <div class="text-center" title="Tháng {{ $month }}/{{ $revenueYear }} — {{ vnd($amount) }}">
+                        <div style="height:210px; display:flex; align-items:flex-end; justify-content:center; border-bottom:1px solid #cbd5e1; background:repeating-linear-gradient(to top, #e2e8f0 0, #e2e8f0 1px, transparent 1px, transparent 25%);">
+                            <div role="img" aria-label="Tháng {{ $month }} doanh thu {{ vnd($amount) }}"
+                                 style="width:60%; max-width:42px; height:{{ $amount / $peakRevenue * 100 }}%; background:linear-gradient(180deg,#60a5fa,#2563eb); border-radius:6px 6px 0 0;"></div>
+                        </div>
+                        <div class="small fw-semibold mt-2">T{{ $month }}</div>
+                        <div class="text-muted" style="font-size:.72rem;">{{ number_format($amount / 1000000, 2, ',', '.') }} tr</div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+        <div class="small text-muted mt-2">Đơn vị hiển thị: triệu đồng. Di chuột lên cột để xem số tiền đầy đủ.</div>
+        @if($yearTotal === 0)
+            <div class="small text-muted">Chưa có doanh thu được ghi nhận trong năm này.</div>
+        @endif
+    </div>
+</div>
+@include('admin.partials.order-status-chart')
 <div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="card border-0 shadow-sm rounded-4 bg-primary text-white">

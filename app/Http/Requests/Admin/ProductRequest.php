@@ -18,7 +18,6 @@ class ProductRequest extends FormRequest
             'brand'           => ['required', 'string', 'max:100'],
             'name'            => ['required', 'string', 'max:200'],
             'thumbnail_file'  => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
-            'thumbnail_url'   => ['nullable', 'url', 'max:255'],
             'description'     => ['nullable', 'string'],
             'spec_keys'       => ['nullable', 'array'],
             'spec_keys.*'     => ['nullable', 'string', 'max:100'],

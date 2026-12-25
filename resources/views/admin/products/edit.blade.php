@@ -68,11 +68,6 @@
                     <label class="form-label small fw-semibold">Upload ảnh mới</label>
                     <input type="file" name="thumbnail_file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.svg">
                 </div>
-                <div class="col-md-5">
-                    <label class="form-label small fw-semibold">Hoặc đổi bằng Link ảnh (URL)</label>
-                    <input type="url" name="thumbnail_url" value="{{ str_starts_with((string) $product->thumbnail, 'http') ? $product->thumbnail : '' }}" class="form-control" placeholder="https://...">
-                </div>
-
                 <div class="col-12">
                     <label class="form-label small fw-semibold">Mô tả</label>
                     <textarea name="description" rows="3" class="form-control">{{ old('description', $product->description) }}</textarea>

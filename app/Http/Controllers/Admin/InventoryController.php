@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdjustStockRequest;
 use App\Http\Requests\Admin\ReceiveStockRequest;
+use App\Models\InventoryAdjustment;
 use App\Models\ProductVariant;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
@@ -37,7 +38,11 @@ class InventoryController extends Controller
         $variants = $query->paginate(25)->withQueryString();
         $allVariants = ProductVariant::with('product')->orderBy('sku')->get();
 
-        return view('admin.inventory.index', compact('variants', 'allVariants'));
+        $adjustments = $request->user()->hasPermission('inventory.adjust')
+            ? InventoryAdjustment::with('user')->latest('id')->limit(20)->get()
+            : collect();
+
+        return view('admin.inventory.index', compact('variants', 'allVariants', 'adjustments'));
     }
 
     public function receive(ReceiveStockRequest $request)
@@ -55,7 +60,9 @@ class InventoryController extends Controller
         try {
             $this->inventory->adjust(
                 (int) $request->input('variant_id'),
-                (int) $request->input('delta')
+                (int) $request->input('delta'),
+                (string) $request->input('reason'),
+                $request->user()->id
             );
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['delta' => $e->getMessage()]);

@@ -107,4 +107,32 @@
 </div>
 
 <div class="mt-3">{{ $variants->links() }}</div>
+
+@can('inventory.adjust')
+<div class="card border-0 shadow-sm rounded-4 mt-4">
+    <div class="card-body">
+        <h6 class="fw-bold">Lịch sử điều chỉnh kho gần nhất</h6>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Thời gian</th><th>SKU</th><th>Trước</th><th>Thay đổi</th><th>Sau</th><th>Lý do</th><th>Người thực hiện</th></tr></thead>
+                <tbody>
+                    @forelse($adjustments as $entry)
+                        <tr>
+                            <td>{{ $entry->created_at->format('d/m/Y H:i') }}</td>
+                            <td><code>{{ $entry->sku }}</code></td>
+                            <td>{{ $entry->quantity_before }}</td>
+                            <td>{{ $entry->delta > 0 ? '+' : '' }}{{ $entry->delta }}</td>
+                            <td>{{ $entry->quantity_after }}</td>
+                            <td>{{ $entry->reason }}</td>
+                            <td>{{ $entry->user?->full_name ?? 'Hệ thống' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="text-muted">Chưa có lịch sử điều chỉnh.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endcan
 @endsection

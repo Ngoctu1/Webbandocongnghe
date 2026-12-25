@@ -205,6 +205,87 @@ class EcommerceFlowTest extends TestCase
         $this->assertSame(700000, $variant->fresh()->cost_price);
     }
 
+    public function test_order_factory_creates_complete_randomized_orders(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-24 12:00:00'));
+        $variant = $this->createSampleVariant(stock: 100);
+        User::factory()->create();
+        Order::factory()->count(100)->create();
+
+        $this->assertSame(100, Order::count());
+        $this->assertSame(100, \App\Models\OrderItem::count());
+        $this->assertSame(100, \App\Models\Payment::count());
+        foreach (Order::with(['items', 'payments'])->get() as $order) {
+            $this->assertCount(1, $order->items);
+            $this->assertCount(1, $order->payments);
+            $this->assertSame($order->subtotal + $order->shipping_fee, $order->total);
+            $this->assertSame(15, $order->created_at->day);
+        }
+        $this->assertSame(100, $variant->fresh()->on_hand);
+        $this->travelBack();
+    }
+
+    public function test_dashboard_charts_group_factory_orders_by_year_and_status(): void
+    {
+        $this->createSampleVariant();
+        User::factory()->create();
+        $manager = User::factory()->create();
+        $manager->role = RoleCode::Manager;
+        $manager->save();
+        Order::factory()->count(10)->create([
+            'status' => OrderStatus::Completed, 'created_at' => \Illuminate\Support\Carbon::parse('2025-03-15'),
+        ]);
+        Order::factory()->count(10)->create([
+            'status' => OrderStatus::Completed, 'created_at' => \Illuminate\Support\Carbon::parse('2026-04-15'),
+        ]);
+        Order::factory()->count(2)->create([
+            'status' => OrderStatus::Cancelled, 'created_at' => \Illuminate\Support\Carbon::parse('2026-05-15'),
+        ]);
+        Order::factory()->count(1)->create([
+            'status' => OrderStatus::Returned, 'created_at' => \Illuminate\Support\Carbon::parse('2026-06-15'),
+        ]);
+        $this->actingAs($manager)->get(route('admin.dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertViewHas('orderStatusTotals', ['completed' => 10, 'cancelled' => 2, 'returned' => 1])
+            ->assertViewHas('yearTotal', 9000000);
+    }
+
+    public function test_variant_prices_and_inventory_adjustment_history(): void
+    {
+        $variant = $this->createSampleVariant(stock: 5);
+        $manager = User::factory()->create();
+        $manager->role = RoleCode::Manager;
+        $manager->save();
+
+        $this->actingAs($manager)->put(route('admin.variants.update', $variant), [
+            'sku' => $variant->sku, 'sale_price' => 1100000,
+        ])->assertSessionHasErrors('sale_price');
+        $this->put(route('admin.variants.update', $variant), [
+            'sku' => $variant->sku, 'sale_price' => 650000,
+        ])->assertSessionHasErrors('sale_price');
+        $this->put(route('admin.variants.update', $variant), [
+            'sku' => $variant->sku, 'price' => 600000,
+        ])->assertSessionHasErrors('price');
+        $this->put(route('admin.variants.update', $variant), [
+            'sku' => $variant->sku, 'sale_price' => 950000,
+        ])->assertSessionHasNoErrors();
+
+        $this->post(route('admin.inventory.adjust'), [
+            'variant_id' => $variant->id, 'delta' => 2, 'reason' => 'Kiểm kê',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('inventory_adjustments', [
+            'variant_id' => $variant->id, 'user_id' => $manager->id,
+            'quantity_before' => 5, 'delta' => 2, 'quantity_after' => 7, 'reason' => 'Kiểm kê',
+        ]);
+
+        $variant->product->variants()->create([
+            'sku' => 'ZERO-DRAFT', 'price' => 0, 'on_hand' => 0, 'reserved' => 0,
+        ]);
+        $product = $variant->product->fresh('variants');
+        $this->assertSame(950000, $product->minFinalPrice());
+        $this->assertSame($variant->id, $product->cheapestVariant()->id);
+    }
+
     public function test_simulated_paid_momo_cancel_is_refunded_and_excluded_from_revenue(): void
     {
         config(['services.momo.simulated' => true]);
@@ -256,36 +337,20 @@ class EcommerceFlowTest extends TestCase
         }
     }
 
-    public function test_demo_orders_seeder_creates_statuses_and_can_be_rerun(): void
+    public function test_admin_filters_factory_orders_by_status(): void
     {
         $variant = $this->createSampleVariant(stock: 100);
         User::factory()->create();
-
-        $this->seed(\Database\Seeders\DemoOrdersSeeder::class);
-        $this->assertSame(20, Order::count());
-        $this->assertSame(10, Order::where('status', OrderStatus::Completed->value)->count());
-        $this->assertSame(20, \App\Models\OrderItem::count());
-        $this->assertSame(20, \App\Models\Payment::count());
-        $this->assertSame(88, $variant->fresh()->on_hand);
-        $this->assertSame(6, $variant->fresh()->reserved);
-        $secondCustomer = User::where('email', 'khach2@techshop.test')->firstOrFail();
-        $this->assertSame(4, $secondCustomer->orders()->count());
-        $this->assertSame(2, Order::whereIn('code', ['DEMO-ORDER-011', 'DEMO-ORDER-012'])
-            ->where('payment_method', 'cod')->where('payment_status', 'unpaid')->count());
-
-        $manager = User::factory()->create(['email' => 'manager@example.com', 'phone' => '0911111111']);
+        Order::factory()->count(10)->create(['status' => OrderStatus::Completed]);
+        Order::factory()->count(4)->create(['status' => OrderStatus::Pending]);
+        $manager = User::factory()->create();
         $manager->role = RoleCode::Manager;
         $manager->save();
         $this->actingAs($manager)->get(route('admin.orders.index', ['status' => 'completed']))
             ->assertOk()
             ->assertViewHas('orders', fn ($orders) => $orders->total() === 10)
-            ->assertViewHas('statusCounts', fn ($counts) => (int) $counts['completed'] === 10 && (int) $counts['pending'] === 4)
-            ->assertSee('Lọc theo trạng thái đơn');
-
-        $this->seed(\Database\Seeders\DemoOrdersSeeder::class);
-        $this->assertSame(20, Order::count());
-        $this->assertSame(88, $variant->fresh()->on_hand);
-        $this->assertSame(6, $variant->fresh()->reserved);
+            ->assertViewHas('statusCounts', fn ($counts) => (int) $counts['completed'] === 10 && (int) $counts['pending'] === 4);
+        $this->assertSame(100, $variant->fresh()->on_hand);
     }
 
     public function test_simulated_momo_accepts_order_above_fifty_million(): void

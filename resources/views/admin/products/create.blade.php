@@ -39,11 +39,6 @@
                     <label class="form-label fw-medium">Upload ảnh sản phẩm (tối đa 2MB)</label>
                     <input type="file" name="thumbnail_file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.svg">
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-medium">Hoặc dán Link ảnh (URL)</label>
-                    <input type="url" name="thumbnail_url" value="{{ old('thumbnail_url') }}" class="form-control" placeholder="https://...">
-                </div>
-
                 <div class="col-12">
                     <label class="form-label fw-medium">Mô tả sản phẩm</label>
                     <textarea name="description" rows="3" class="form-control">{{ old('description') }}</textarea>
